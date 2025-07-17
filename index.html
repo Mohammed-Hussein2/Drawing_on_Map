@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Google map</title>
+    <link rel="stylesheet" href="custom.css" />
+  </head>
+
+  <body>
+    <div id="map"></div>
+    <button id="saveDrawing" style="display: block">حفظ الرسم</button>
+
+    <script>
+      document.getElementById("saveDrawing").style.display = "none";
+
+      let currentOverlay = null;
+      let fixedOverlay = null;
+
+      function initMap() {
+        let currentCenter = '{"lat":29.97867901595171,"lng":30.93563778110351}';
+        currentCenter = JSON.parse(currentCenter);
+
+        const map = new google.maps.Map(document.getElementById("map"), {
+          center: currentCenter,
+          zoom: 15,
+          fullscreenControl: false,
+        });
+
+        const drawingManager = new google.maps.drawing.DrawingManager({
+          drawingControl: true,
+          drawingControlOptions: {
+            position: google.maps.ControlPosition.TOP_CENTER,
+            drawingModes: [google.maps.drawing.OverlayType.POLYLINE],
+          },
+        });
+
+        drawingManager.setMap(map);
+
+        google.maps.event.addListener(
+          drawingManager,
+          "drawingmode_changed",
+          function () {
+            if (drawingManager.getDrawingMode()) {
+              document.getElementById("saveDrawing").style.display = "none";
+              if (fixedOverlay) fixedOverlay.setMap(null);
+            }
+          }
+        );
+
+        google.maps.event.addListener(
+          drawingManager,
+          "overlaycomplete",
+          (event) => {
+            if (currentOverlay) currentOverlay.setMap(null);
+
+            currentOverlay = event.overlay;
+
+            if (event.type === google.maps.drawing.OverlayType.POLYLINE) {
+              const path = event.overlay.getPath();
+              let coordinates = path.getArray().map((coord) => ({
+                lat: coord.lat(),
+                lng: coord.lng(),
+              }));
+
+              let drawType = event.type;
+
+              coordinates = coordinates.slice(0, coordinates.length - 1);
+
+              let sumLat = 0;
+              let sumLng = 0;
+              coordinates.forEach((point) => {
+                sumLat += point.lat;
+                sumLng += point.lng;
+              });
+
+              const avgLat = sumLat / coordinates.length;
+              const avgLng = sumLng / coordinates.length;
+
+              let center = { lat: avgLat, lng: avgLng };
+              map.setCenter(new google.maps.LatLng(avgLat, avgLng));
+              const data = {
+                type: drawType,
+                coordinates: coordinates,
+                center: center,
+              };
+
+              document
+                .getElementById("saveDrawing")
+                .addEventListener("click", function () {
+                  // sendDataToAPI(drawType, coordinates, center);
+                  console.log(data);
+                });
+            }
+
+            document.getElementById("saveDrawing").style.display = "block";
+            drawingManager.setDrawingMode(null);
+          }
+        );
+      }
+
+      // function sendDataToAPI(drawType, coordinates, center) {
+      //   const data = {
+      //     type: drawType,
+      //     coordinates: coordinates,
+      //     center: center,
+      //   };
+      //   console.log(data);
+
+      //   const urlParams = new URLSearchParams(window.location.search);
+      //   const token = urlParams.get("token");
+
+      //   const apiUrl = "https://6878e00c63f24f1fdc9fd3e1.mockapi.io/api";
+
+      //   fetch(apiUrl, {
+      //     method: "POST",
+      //     headers: {
+      //       "Content-Type": "application/json",
+      //       token: token,
+      //     },
+      //     body: JSON.stringify(data),
+      //   })
+      //     .then((response) => {
+      //       if (response.ok) {
+      //         alert("✅ تم إرسال البيانات بنجاح!");
+      //         return response.json();
+      //       } else {
+      //         throw new Error("❌ فشل في إرسال البيانات إلى السيرفر");
+      //       }
+      //     })
+      //     .then((result) => {
+      //       console.log("📦 النتيجة من السيرفر:", result);
+      //     })
+      //     .catch((error) => {
+      //       console.error("🔥 خطأ أثناء الإرسال:", error);
+      //     });
+      // }
+
+      window.initMap = initMap;
+    </script>
+
+    <script
+      src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBJ8V-_K_stXqKe7Axrel8ewKCCwd-2UZA&callback=initMap&libraries=drawing&v=weekly"
+      async
+      defer
+    ></script>
+  </body>
+</html>

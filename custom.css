@@ -1,0 +1,24 @@
+#map {
+  height: 50%;
+  width: 50%;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+#saveDrawing {
+  position: absolute;
+  top: 35%;
+  left: 5px;
+  z-index: 5;
+  padding: 10px 20px;
+  background-color: #129741;
+  color: white;
+  font-size: 18px;
+  cursor: pointer;
+  outline: none;
+  border: 1px solid #666;
+}
